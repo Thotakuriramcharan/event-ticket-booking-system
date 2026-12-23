@@ -1,6 +1,8 @@
 package com.example.tickets;
 
 import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Digits;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
@@ -57,7 +59,8 @@ public final class Dtos {
     public record Reserve(
         @NotNull @Positive Long customerId,
         @NotNull UUID requestId,
-        @NotEmpty @Size(max = 8)
+        @NotEmpty(message = "Select at least one seat")
+        @Size(max = 8, message = "Maximum 8 seats allowed")
         List<@NotBlank @Pattern(regexp = "[A-Z][1-9][0-9]?") String> seats
     ) {}
 
