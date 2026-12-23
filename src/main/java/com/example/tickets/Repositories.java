@@ -2,7 +2,6 @@ package com.example.tickets;
 
 import java.time.Instant;
 import java.util.*;
-
 import jakarta.persistence.LockModeType;
 
 import org.springframework.data.jpa.repository.*;
@@ -63,11 +62,11 @@ interface BookingRepo extends JpaRepository<Booking, UUID> {
         BookingStatus status,
         Instant now
     );
-
+    @EntityGraph(attributePaths = "labels")
     List<Booking> findByCustomerIdOrderByCreatedAtDesc(
-        Long customerId
+            Long customerId
     );
-
+    
     @Query("select distinct b.eventId from Booking b " +
            "where b.status = :status and b.expiresAt <= :now")
     List<Long> expiredEventIds(
