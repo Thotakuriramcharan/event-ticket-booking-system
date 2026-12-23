@@ -66,7 +66,7 @@ interface BookingRepo extends JpaRepository<Booking, UUID> {
     List<Booking> findByCustomerIdOrderByCreatedAtDesc(
             Long customerId
     );
-    
+
     @Query("select distinct b.eventId from Booking b " +
            "where b.status = :status and b.expiresAt <= :now")
     List<Long> expiredEventIds(
