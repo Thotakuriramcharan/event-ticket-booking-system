@@ -130,4 +130,38 @@ class EventSeatTest {
         assertEquals(SeatStatus.RESERVED, seat.status);
         assertEquals(second, seat.bookingId);
     }
+    @Test
+void previousBookingCannotConfirmReallocatedSeat() {
+    EventSeat seat = new EventSeat(1L, "A1");
+
+    UUID oldBooking = UUID.randomUUID();
+    UUID newBooking = UUID.randomUUID();
+
+    seat.reserve(oldBooking);
+    seat.release(oldBooking);
+    seat.reserve(newBooking);
+
+    assertThrows(IllegalStateException.class,
+            () -> seat.confirm(oldBooking));
+
+    assertEquals(SeatStatus.RESERVED, seat.status);
+    assertEquals(newBooking, seat.bookingId);
+}
+@Test
+void previousBookingCannotReleaseReallocatedSeat() {
+    EventSeat seat = new EventSeat(1L, "A1");
+
+    UUID oldBooking = UUID.randomUUID();
+    UUID newBooking = UUID.randomUUID();
+
+    seat.reserve(oldBooking);
+    seat.release(oldBooking);
+    seat.reserve(newBooking);
+
+    assertThrows(IllegalStateException.class,
+            () -> seat.release(oldBooking));
+
+    assertEquals(SeatStatus.RESERVED, seat.status);
+    assertEquals(newBooking, seat.bookingId);
+}
 }
