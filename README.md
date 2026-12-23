@@ -1,54 +1,42 @@
 # Event Ticket Booking System
 
-A RESTful backend for managing events, seat availability,
-reservations and ticket bookings, built with Java,
-Spring Boot and PostgreSQL.
+I built this Spring Boot API to explore what happens when two people try to book the same seat at the same time. The integration test sends two requests for A1 and checks that one succeeds, the other gets HTTP 409, and PostgreSQL records just one booking.
 
-## Tech Stack
+Customers can hold up to eight seats for five minutes. If any seat is taken, the whole request fails. Retrying the same request with the same ID returns the original booking.
 
-- Java 21
-- Spring Boot
-- Spring Data JPA
-- Hibernate
-- PostgreSQL
-- Maven
-- JUnit 5
+## Run locally
 
-## Features
+You'll need Java 21, Maven, PostgreSQL and PowerShell 7. On a fresh PostgreSQL installation, open `psql -U postgres -h localhost` and run the following once.
 
-Planned functionality:
+```sql
+CREATE ROLE ticketapp LOGIN;
+\password ticketapp
+CREATE DATABASE ticketdb OWNER ticketapp;
+CREATE DATABASE tickettest OWNER ticketapp;
+\q
+```
 
-- Customer and venue management
-- Event creation and search
-- Event-specific seat availability
-- Temporary seat reservations with automatic expiry
-- Concurrent booking protection
-- Booking confirmation and cancellation
-- Idempotent reservation requests
-- Booking history
+From the repository root, enter the password you set for `ticketapp` and run the tests before starting the server.
 
-## Architecture
+```powershell
+$env:DB_PASSWORD = Read-Host "Database password" -MaskInput
+$env:TEST_DB_URL = "jdbc:postgresql://localhost:5432/tickettest"
+mvn clean verify
+java -jar target/event-ticket-booking-1.0.0.jar
+```
 
-The application follows a layered architecture:
+The full suite has 24 unit tests and 11 integration tests. Check for zero skipped tests. The integration tests use `tickettest` and skip if the URL above is missing or different.
 
-- Controller — HTTP request and response handling
-- Service — Business logic and transaction management
-- Repository — Database access through Spring Data JPA
-- PostgreSQL — Persistent storage and data integrity
+## Try a booking
 
-## Database Design
+Run `.\demo.ps1` in a second PowerShell terminal from the repository root. It creates a concert, reserves A1 and B2, retries the request, then checks confirmation, cancellation and a failed payment. Each run leaves its demo data in `ticketdb`.
 
-The relational schema consists of six tables:
+Use `.\demo.ps1 -IncludeExpiry` to watch a reservation expire. This takes about five minutes with the default settings.
 
-- customers
-- venues
-- events
-- bookings
-- booking_seats
-- event_seats
+The API runs at `http://localhost:8080/api`. The [demo script](demo.ps1) shows all nine endpoints in use. Payments are simulated and there's no login, so keep the server local.
 
-## Project Status
+## Design choices
 
-Under active development. The Maven project configuration
-and PostgreSQL schema are established. Business modules
-are being implemented incrementally.
+I used a PostgreSQL row lock on the event to keep seat changes in one transaction. The trade-off is that requests for different seats at the same event can still make each other wait.
+
+While testing booking history, I found that Hibernate fetched seat labels separately for each booking. Fetching them together with `@EntityGraph` cut the [query count](docs/performance.md) from eight to two for a customer with six bookings.
